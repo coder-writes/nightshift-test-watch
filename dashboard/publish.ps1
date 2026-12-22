@@ -6,6 +6,7 @@ foreach ($file in 'index.html', 'style.css', 'app.js') {
     Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $site $file)
 }
 Copy-Item (Join-Path $repo 'demo/night-shift.mp4') $site
+Copy-Item (Join-Path $repo 'demo/cover.png') $site
 Copy-Item (Join-Path $repo 'evidence/recovery.txt') $site
 Copy-Item (Join-Path $repo 'evidence/report-in-progress.md') $site
 $record = Get-Content (Join-Path $site 'recovery.txt') |

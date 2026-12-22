@@ -4,14 +4,14 @@ set -euo pipefail
 : "${DISPLAY:?Run this in a dedicated virtual display}"
 capture_dir=$(mktemp -d)
 export capture_dir
-ffmpeg -nostdin -loglevel error -f x11grab -framerate 10 -video_size 1280x720 \
-  -i "$DISPLAY" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+ffmpeg -nostdin -loglevel error -f x11grab -framerate 30 -video_size 1920x1080 \
+  -i "$DISPLAY" -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \
   -movflags +faststart "$capture_dir/live.mp4" &
 recorder=$!
 trap 'kill -INT "$recorder" 2>/dev/null || true' EXIT
 
-xterm -geometry 110x30+0+0 -fa "DejaVu Sans Mono" -fs 13 \
-  -bg '#0d1423' -fg '#e1edf9' -b 12 -e bash -c '
+xterm -geometry 110x30+0+0 -fa "DejaVu Sans Mono" -fs 19 \
+  -bg '#0d1423' -fg '#e1edf9' -b 18 -e bash -c '
     set -eo pipefail
     printf "NIGHT SHIFT  /  OMEGA RECOVERY TEST\n\n"
     tirion --version

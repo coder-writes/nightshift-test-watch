@@ -49,7 +49,19 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames demo/night-shift.mp4
+          ffprobe -v error -show_streams -of json demo/night-shift.mp4 > "$RUNNER_TEMP/streams.json"
+          python3 - "$RUNNER_TEMP/streams.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from fractions import Fraction
+          streams = json.loads(Path(sys.argv[1]).read_text())["streams"]
+          v = next(s for s in streams if s["codec_type"] == "video")
+          assert (v["width"], v["height"], v["codec_name"]) == (1920, 1080, "h264")
+          assert Fraction(v["avg_frame_rate"]) == 30
+          assert int(v["nb_frames"]) == 68 * 30
+          assert any(s["codec_name"] == "aac" and s["channels"] == 2 for s in streams)
+          print("Verified Full HD, 30 fps, 2040 frames and stereo AAC")
+          PY
           ffmpeg -v error -xerror -i demo/night-shift.mp4 -f null -
           duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 demo/night-shift.mp4)
           awk -v seconds="$duration" 'BEGIN {exit !(seconds > 0 && seconds <= 180)}'
@@ -83,7 +95,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           test -n "$GEMINI_API_KEY" || { echo "::error::Add the GEMINI_API_KEY repository secret to record a live run."; exit 1; }
-          xvfb-run -a -s "-screen 0 1280x720x24" bash scripts/record-demo.sh
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash scripts/record-demo.sh
       - uses: actions/upload-artifact@v4
         with:
           name: night-shift-live

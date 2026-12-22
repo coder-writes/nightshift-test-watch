@@ -18,7 +18,7 @@ jobs:
         run: |
           $base = "https://rawcdn.githack.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA"
           $url = "$base/dashboard/index.html"
-          foreach ($item in 'dashboard/index.html','dashboard/app.js','dashboard/style.css','evidence/recovery.txt','demo/night-shift.mp4') {
+          foreach ($item in 'dashboard/index.html','dashboard/app.js','dashboard/style.css','evidence/recovery.txt','demo/night-shift.mp4','demo/cover.png') {
             $response = Invoke-WebRequest "$base/$item" -SkipHttpErrorCheck -MaximumRetryCount 2 -RetryIntervalSec 5 -TimeoutSec 30
             $type = $response.Headers['Content-Type'] -join ''
             Write-Host "$item HTTP $($response.StatusCode) $type $($response.RawContentLength) bytes"
@@ -64,9 +64,17 @@ jobs:
               await page.keyboard.press("Escape");
               await page.locator('#demo').click();
               await page.waitForFunction(() => document.querySelector("video").currentTime > 0, null, {timeout: 20000});
+              const dimensions = await page.locator('video').evaluate(v=>[v.videoWidth, v.videoHeight, v.duration]);
+              console.log("Replay metadata", dimensions);
+              if (dimensions[0]!==1920 || dimensions[1]!==1080 || Math.abs(dimensions[2]-68)>.1) throw Error("Incorrect replay");
               await page.keyboard.press("Escape");
               await page.setViewportSize({width: 390, height: 844});
               if (await page.evaluate(() => document.body.scrollWidth > innerWidth)) throw Error("Mobile overflow");
+              const watch = new URL(page.url());
+              watch.searchParams.set("watch","1");
+              await page.goto(watch.toString(), {waitUntil:"domcontentloaded"});
+              await page.locator("#video-dialog[open]").waitFor();
+              await page.evaluate(async()=>{ const poster = new Image(); poster.src = document.querySelector("video").poster; await poster.decode(); if(poster.naturalWidth!==1920) throw Error("Poster size"); });
               console.log("Verified dashboard, recovery, launch dialog, playback and mobile layout", page.url());
             } finally {
               await browser.close();

@@ -22,7 +22,7 @@ On December 21, 2026, the planner identified an untested zero-item branch. The r
 
 [Recovery console output](evidence/recovery.txt) · [Early morning report](evidence/report-in-progress.md)
 
-The captioned video replays the captured events with edited timing. UTC timestamps are from the log. The evidence came from the original Cloud checkout. Its local commit IDs predate this public repository. The report captures the first job of an unattended run. Six-hour completion and the SonarQube gate are still unverified.
+The 68-second Full HD replay uses the recorded events, edited timing and an original instrumental score. UTC timestamps are from the log. The evidence came from the original Cloud checkout. Its local commit IDs predate this public repository. The report captures the first job of an unattended run. Six-hour completion and the SonarQube gate are still unverified.
 
 ## How the agents work
 
@@ -33,7 +33,9 @@ The captioned video replays the captured events with edited timing. UTC timestam
 
 ## Record a fresh run
 
-The [Recovery demo workflow](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/demo.yml) checks the recorded events and decodes the MP4. To capture a new live run, add `GEMINI_API_KEY` as a GitHub Actions repository secret, choose **Run workflow** on `main`, and leave recording enabled. The recorder opens a terminal on an isolated display, shows the installed Tirion version, and streams events while the recovery test runs. Download the **night-shift-live** artifact for the MP4, log, and report. The job accepts recordings up to three minutes long.
+To rebuild the replay, install FFmpeg and the DejaVu fonts, then run `python -m pip install Pillow numpy` and `python demo/render.py` from the repository root. This replaces the MP4 and cover and creates a local contact sheet for review.
+
+The [Recovery demo workflow](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/demo.yml) checks the recorded events and decodes the MP4. To capture a new live run, add `GEMINI_API_KEY` as a GitHub Actions repository secret, choose **Run workflow** on `main`, and leave recording enabled. The recorder captures 1920×1080 at 30 fps. It opens a terminal on an isolated display, shows the installed Tirion version, and streams events while the recovery test runs. Download the **night-shift-live** artifact for the MP4, log, and report. The job accepts recordings up to three minutes long.
 
 ## Setup
 

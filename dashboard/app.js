@@ -244,7 +244,16 @@ runSelect.onchange=selectRun;
 byId("toggle").onclick=()=>{expanded=!expanded;renderLog();};
 byId("launch").onclick=()=>byId("launch-dialog").showModal();
 byId("demo").onclick=()=>{byId("video-dialog").showModal();document.querySelector("video").play().catch(()=>{});};
-byId("video-dialog").onclose=()=>document.querySelector("video").pause();
+const watchLink = () => new URLSearchParams(location.search).get("watch")==="1";
+if(watchLink())byId("video-dialog").showModal();
+byId("video-dialog").onclose=()=>{
+  document.querySelector("video").pause();
+  if(watchLink()){
+    const url=new URL(location.href);
+    url.searchParams.delete("watch");
+    history.replaceState(null,"",url);
+  }
+};
 document.querySelectorAll("[data-close]").forEach(button=>button.onclick=()=>button.closest("dialog").close());
 function highlight(){
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.hash===(location.hash||"#overview")));
