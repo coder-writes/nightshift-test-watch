@@ -21,7 +21,13 @@ The captioned video replays the captured events with edited timing. UTC timestam
 3. **Verification** runs pytest and measures line and branch coverage against the parent commit. A successful job makes one test-only review commit. Completed jobs form a chain of review branches. The report lists failed and unassigned cases.
 4. **Recovery** uses Omega's on-disk workflow checkpoints. The same shift ID resumes at the next incomplete step. Files and branch commits are reused after interruption.
 
+## Record a fresh run
+
+The [Recovery demo workflow](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/demo.yml) checks the recorded events and decodes the MP4. To capture a new live run, add `GEMINI_API_KEY` as a GitHub Actions repository secret, choose **Run workflow** on `main`, and leave recording enabled. The recorder opens a terminal on an isolated display, shows the installed Tirion version, and streams events while the recovery test runs. Download the **night-shift-live** artifact for the MP4, log, and report. The job accepts recordings up to three minutes long.
+
 ## Setup
+
+Clone the repository using Git before running the agents. The ZIP is suitable for inspecting the code and playing the demo.
 
 Requires Node.js 22.18 or newer, Python 3.12, Git, Bash, Linux with `flock`, and the Tirion CLI.
 

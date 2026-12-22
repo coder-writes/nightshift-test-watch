@@ -10,3 +10,4 @@ node_modules/
 __pycache__/
 .coverage
 coverage.xml
+live.mp4

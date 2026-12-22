@@ -1,0 +1,95 @@
+name: Recovery demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'demo/night-shift.mp4'
+      - 'evidence/recovery.txt'
+      - '.github/workflows/demo.yml'
+  workflow_dispatch:
+    inputs:
+      record:
+        description: 'Record a fresh live Gemini and Tirion recovery test'
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the recorded events
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          output = Path("evidence/recovery.txt").read_text()
+          events = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+          names = [row["event"] for row in events]
+          starts = [row for row in events if row["event"] == "shift.started"]
+          assert len(starts) == 2 and starts[0]["pid"] != starts[1]["pid"]
+          assert starts[0]["id"] == starts[1]["id"]
+          assert f'Killed PID {starts[0]["pid"]} during edit.' in output
+          assert names.count("planner.finished") == names.count("omega.resume") == 1
+          resume = events[names.index("omega.resume")]
+          assert "plan" in resume["done"] and resume["next"] == ["edit"]
+          assert names.index("omega.resume") < names.index("tirion.started") < names.index("tirion.finished")
+          assert names.count("pytest.finished") == 1 and events[-1]["verified"] == 1
+          assert events[-1]["failed"] == 0 and "Recovery verified." in output
+          PY
+      - name: Decode the MP4 and verify its duration
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames demo/night-shift.mp4
+          ffmpeg -v error -xerror -i demo/night-shift.mp4 -f null -
+          duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 demo/night-shift.mp4)
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds > 0 && seconds <= 180)}'
+
+  record:
+    if: github.event_name == 'workflow_dispatch' && inputs.record && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the agents and recorder
+        run: |
+          npm ci
+          python -m pip install -r requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg xvfb xauth xterm fonts-dejavu-core
+          curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh -o "$RUNNER_TEMP/install-tirion.sh"
+          TIRION_INSTALL_NO_SHELL_UPDATE=1 TIRION_INSTALL_DIR="$RUNNER_TEMP/bin" sh "$RUNNER_TEMP/install-tirion.sh" --no-app
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Capture a live process interruption and recovery
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "::error::Add the GEMINI_API_KEY repository secret to record a live run."; exit 1; }
+          xvfb-run -a -s "-screen 0 1280x720x24" bash scripts/record-demo.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: night-shift-live
+          path: |
+            live.mp4
+            .nightshift/recovery-*/shift.jsonl
+            .nightshift/recovery-*/morning-report.md
+          include-hidden-files: true
+          if-no-files-found: error
