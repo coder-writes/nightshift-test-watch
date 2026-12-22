@@ -1,0 +1,108 @@
+name: Night Shift agents
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/agents.yml'
+permissions:
+  contents: read
+concurrency:
+  group: night-shift-agents
+  cancel-in-progress: false
+
+jobs:
+  agents:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check Gemini configuration
+        id: key
+        shell: pwsh
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY)) {
+            Write-Host "::error::Set GEMINI_API_KEY in repository Actions secrets to run the two agents."
+            exit 1
+          }
+          'ready=true' >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Tirion and Omega
+        shell: pwsh
+        run: |
+          npm ci
+          python -m pip install -r requirements.txt
+          Invoke-WebRequest 'https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh' -OutFile "$env:RUNNER_TEMP/install-tirion.sh"
+          $env:TIRION_INSTALL_NO_SHELL_UPDATE = '1'
+          $env:TIRION_INSTALL_DIR = "$env:RUNNER_TEMP/bin"
+          sh "$env:RUNNER_TEMP/install-tirion.sh" --no-app
+          if ($LASTEXITCODE -ne 0) { throw 'Tirion installation failed' }
+          $env:TIRION_INSTALL_DIR >> $env:GITHUB_PATH
+      - name: Run coverage planner and test executor
+        shell: pwsh
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          tirion --version
+          npm run shift -- "web-$env:GITHUB_RUN_ID" --once
+      - name: Prepare the verified result
+        shell: pwsh
+        run: |
+          $id = "web-$env:GITHUB_RUN_ID"
+          $dir = ".nightshift/$id"
+          $job = Get-Content "$dir/$id-1/result.json" -Raw | ConvertFrom-Json
+          if (!$job.accepted -or $job.error) { throw 'No verified test' }
+          $events = Get-Content "$dir/shift.jsonl" | ForEach-Object {
+            $event = $_ | ConvertFrom-Json
+            $event | Select-Object time,event,caseId,case,summary,before,after,file,status,done,next,verified,failed,model
+          }
+          $events | ConvertTo-Json -Depth 8 -AsArray | Set-Content latest.json -Encoding utf8
+          git format-patch -1 $job.accepted.commit --stdout | Set-Content review.patch -Encoding utf8
+          Copy-Item "$dir/morning-report.md" morning-report.md
+          Get-Content morning-report.md >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review
+          path: |
+            latest.json
+            review.patch
+            morning-report.md
+          if-no-files-found: error
+  publish:
+    needs: agents
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: review
+      - name: Publish sanitized run events for the dashboard
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $url = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY"
+          $headers = @{Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'}
+          $branch = 'agent-runs'
+          $ref = Invoke-RestMethod "$url/git/ref/heads/$branch" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable code
+          if ($code -eq 404) {
+            $create = @{ref = "refs/heads/$branch"; sha = $env:GITHUB_SHA} | ConvertTo-Json
+            Invoke-RestMethod "$url/git/refs" -Method Post -Headers $headers -Body $create -ContentType 'application/json' | Out-Null
+          }
+          $current = Invoke-RestMethod "$url/contents/latest.json?ref=$branch" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable code
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path 'latest.json').Path)
+          $update = @{message = "Verified run $env:GITHUB_RUN_ID"; branch = $branch; content = [Convert]::ToBase64String($bytes)}
+          if ($code -eq 200) { $update.sha = $current.sha }
+          Invoke-RestMethod "$url/contents/latest.json" -Method Put -Headers $headers -Body ($update | ConvertTo-Json) -ContentType 'application/json' | Out-Null
