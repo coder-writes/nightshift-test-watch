@@ -41,9 +41,10 @@ jobs:
             try {
               const page = await browser.newPage({viewport: {width: 1380, height: 960}});
               page.on("pageerror", e => console.error(e.message));
+              page.on("requestfailed", request => console.log("Request failed", request.url().split("?")[0], request.failure()?.errorText));
               await page.goto(process.env.PREVIEW_URL, {waitUntil: 'domcontentloaded'});
               if ((await page.title()).includes("External Content Notice")) {
-                const link = page.locator("a:visible, button:visible").filter({hasText: /continue|proceed|view page|open page|visit site/i}).first();
+                const link = page.getByText("Open the page", {exact:true}).first();
                 if (await link.count()) {
                   console.log("Opening the repository preview via", await link.innerText());
                   await link.click();
