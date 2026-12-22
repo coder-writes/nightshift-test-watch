@@ -1,0 +1,32 @@
+name: Produce recovery replay
+on:
+  push:
+    branches: [demo-production]
+    paths: ['demo/render.py', '.github/workflows/render.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install video tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python3 -m pip install Pillow numpy
+      - name: Render the recovery replay
+        run: python3 demo/render.py
+      - name: Inspect streams and verify playback
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames,r_frame_rate,pix_fmt,sample_rate,channels:format=size demo/night-shift.mp4
+          ffmpeg -v error -xerror -i demo/night-shift.mp4 -f null -
+      - name: Stage the media for review
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- demo/cover.png demo/night-shift.mp4 demo/preview.jpg
+          git commit -m "Stage the 1080p recovery replay for review"
+          git ls-tree HEAD demo/
+          git push origin HEAD:refs/heads/demo-production
