@@ -1,10 +1,20 @@
 # Night Shift · Test Watch
 
+[**Open the agent dashboard**](https://rawcdn.githack.com/coder-writes/nightshift-test-watch/968662f19784a1f88cdcdf4f8451faa7d79a44ac/dashboard/index.html) · [Run the agents on GitHub](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/agents.yml)
+
 Night Shift adds missing pytest coverage to a small parcel-pricing project while its maintainer is away. The morning report links each proposed test to its plan, exact coverage delta, review commit, and branch analysis when SonarQube is connected.
 
 [![Watch the 68-second recovery replay](demo/cover.png)](https://raw.githubusercontent.com/coder-writes/nightshift-test-watch/main/demo/night-shift.mp4)
 
 [Watch or download the MP4](https://github.com/coder-writes/nightshift-test-watch/raw/refs/heads/main/demo/night-shift.mp4) · [Download source and evidence](https://github.com/coder-writes/nightshift-test-watch/archive/refs/heads/main.zip)
+
+## Dashboard
+
+Choose **Open the page** if the hosting service displays a notice. The dashboard loads a verified recovery run with all 19 events, the coverage change and a video. It also checks GitHub for the most recent hosted job.
+
+To run a new job, a repository maintainer adds `GEMINI_API_KEY` to [GitHub Actions secrets](https://github.com/coder-writes/nightshift-test-watch/settings/secrets/actions) once. Select **Run agents** in the dashboard, open the workflow and choose **Run workflow** on `main`. The job runs Omega and Tirion on a GitHub-hosted Linux machine. The dashboard refreshes the status on return. A successful run publishes a sanitized event summary to the `agent-runs` branch and attaches the proposed patch and report to the run.
+
+The dashboard is static. To use a GitHub Pages domain, select **GitHub Actions** in [Settings → Pages](https://github.com/coder-writes/nightshift-test-watch/settings/pages), then start the [Pages workflow](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/pages.yml). PowerShell packages the dashboard and checks the site after deployment.
 
 ## A real recovery run
 
