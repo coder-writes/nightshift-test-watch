@@ -1,12 +1,12 @@
 # Night Shift · Test Watch
 
-[**Open the agent dashboard**](https://rawcdn.githack.com/coder-writes/nightshift-test-watch/968662f19784a1f88cdcdf4f8451faa7d79a44ac/dashboard/index.html) · [Run the agents on GitHub](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/agents.yml)
+[**Open the agent dashboard**](https://rawcdn.githack.com/coder-writes/nightshift-test-watch/538579989ff0911f7b10dd2dc4fc847273c516c0/dashboard/index.html) · [Run the agents on GitHub](https://github.com/coder-writes/nightshift-test-watch/actions/workflows/agents.yml)
 
 Night Shift adds missing pytest coverage to a small parcel-pricing project while its maintainer is away. The morning report links each proposed test to its plan, exact coverage delta, review commit, and branch analysis when SonarQube is connected.
 
-[![Watch the 68-second recovery replay](demo/cover.png)](https://raw.githubusercontent.com/coder-writes/nightshift-test-watch/main/demo/night-shift.mp4)
+[![Watch the 68-second recovery replay](demo/cover.png)](https://rawcdn.githack.com/coder-writes/nightshift-test-watch/538579989ff0911f7b10dd2dc4fc847273c516c0/dashboard/index.html?watch=1)
 
-[Watch or download the MP4](https://github.com/coder-writes/nightshift-test-watch/raw/refs/heads/main/demo/night-shift.mp4) · [Download source and evidence](https://github.com/coder-writes/nightshift-test-watch/archive/refs/heads/main.zip)
+[Watch in 1080p](https://rawcdn.githack.com/coder-writes/nightshift-test-watch/538579989ff0911f7b10dd2dc4fc847273c516c0/dashboard/index.html?watch=1) · [Download MP4 (8.6 MB)](https://github.com/coder-writes/nightshift-test-watch/raw/refs/heads/main/demo/night-shift.mp4) · [Download source and evidence](https://github.com/coder-writes/nightshift-test-watch/archive/refs/heads/main.zip)
 
 ## Dashboard
 
