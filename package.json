@@ -1,0 +1,21 @@
+{
+  "name": "nightshift-test-watch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "shift": "bash scripts/shift",
+    "verify:resume": "node --env-file-if-exists=.env --experimental-strip-types scripts/verify-resume.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

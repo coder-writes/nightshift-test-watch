@@ -1,0 +1,27 @@
+> nightshift-test-watch@1.0.0 verify:resume
+> node --env-file-if-exists=.env --experimental-strip-types scripts/verify-resume.ts
+
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+{"time":"2026-12-21T09:12:45.144Z","event":"shift.started","id":"recovery-1797844356778","mode":"once","pid":3999,"model":"gemini-3.5-flash-lite","base":"9f56bc43fb97598c2f1109fb95cef9139a6b4496"}
+{"time":"2026-12-21T09:12:45.217Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input"],"next":["plan"]}
+{"time":"2026-12-21T09:12:49.801Z","event":"planner.finished","job":"recovery-1797844356778-1","caseId":"empty-batch","why":"Covers the uncovered empty items branch in batch_count where items == 0 returns 0."}
+{"time":"2026-12-21T09:12:49.885Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan"],"next":["edit"]}
+{"time":"2026-12-21T09:12:49.937Z","event":"executor.started","job":"recovery-1797844356778-1","case":"empty-batch"}
+{"time":"2026-12-21T09:12:49.957Z","event":"recovery.waiting","job":"recovery-1797844356778-1"}
+Killed PID 3999 during edit. Omega had durably completed plan.
+.env not found. Continuing without it.
+{"time":"2026-12-21T09:13:05.783Z","event":"shift.started","id":"recovery-1797844356778","mode":"once","pid":4076,"model":"gemini-3.5-flash-lite","base":"9f56bc43fb97598c2f1109fb95cef9139a6b4496"}
+{"time":"2026-12-21T09:13:05.863Z","event":"omega.resume","job":"recovery-1797844356778-1","done":["input","plan"],"next":["edit"]}
+{"time":"2026-12-21T09:13:06.058Z","event":"executor.started","job":"recovery-1797844356778-1","case":"empty-batch"}
+{"time":"2026-12-21T09:13:08.891Z","event":"tirion.started","job":"recovery-1797844356778-1","case":"empty-batch","model":"gemini-3.5-flash-lite","attempt":1}
+{"time":"2026-12-21T09:13:49.933Z","event":"tirion.finished","job":"recovery-1797844356778-1","case":"empty-batch","file":"shift_tests/test_empty_batch.py","attempt":1}
+{"time":"2026-12-21T09:13:52.429Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan","edit"],"next":["verify"]}
+{"time":"2026-12-21T09:13:56.516Z","event":"pytest.finished","job":"recovery-1797844356778-1","summary":"3 passed in 0.08s","before":52,"after":60,"branch":"nightshift/recovery-1797844356778-1","commit":"5ed94755801270f6ba51f0c2671146c920957f46"}
+{"time":"2026-12-21T09:13:56.519Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan","edit","verify"],"next":["sonar"]}
+{"time":"2026-12-21T09:13:56.524Z","event":"sonar.finished","job":"recovery-1797844356778-1","status":"NOT_CONFIGURED","detail":"SONAR_TOKEN and SONAR_PROJECT_KEY are required."}
+{"time":"2026-12-21T09:13:56.529Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan","edit","verify","sonar"],"next":["done"]}
+{"time":"2026-12-21T09:13:56.536Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan","edit","verify","sonar","done"],"next":[]}
+{"time":"2026-12-21T09:13:56.545Z","event":"omega.checkpoint","job":"recovery-1797844356778-1","done":["input","plan","edit","verify","sonar","done"],"next":[]}
+{"time":"2026-12-21T09:13:56.553Z","event":"shift.finished","status":"Single-job verification finished","seconds":50,"heartbeats":0,"verified":1,"failed":0}
+Recovery verified. Evidence: /workspace/nightshift/.nightshift/recovery-1797844356778/shift.jsonl

@@ -1,0 +1,60 @@
+# Night Shift · Test Watch
+
+Night Shift adds missing pytest coverage to a small parcel-pricing project while its maintainer is away. The morning report links each proposed test to its plan, exact coverage delta, review commit, and branch analysis when SonarQube is connected.
+
+## A real recovery run
+
+On December 21, 2026, the planner identified an untested zero-item branch. The recovery test killed process 3999 just after planning. Process 4076 resumed at the edit step. Tirion drafted a test for `batch_count(0, 4)`, pytest passed all three tests, and combined statement and branch coverage increased from **52% to 60%**.
+
+[Recovery console output](evidence/recovery.txt) · [Early morning report](evidence/report-in-progress.md)
+
+The evidence came from the original Cloud checkout. Its local commit IDs predate this public repository. The report captures the first job of an unattended run. Six-hour completion and the SonarQube gate are still unverified.
+
+## How the agents work
+
+1. **Coverage planner** runs on Omega with Gemini Flash-Lite. It reads the baseline branch coverage and chooses from a bounded queue of edge cases.
+2. **Test executor** runs on Omega and calls headless Tirion with the same model. It hands Tirion one concrete test scenario. Tirion returns Python, and Night Shift validates and writes one new pytest file in an isolated worktree.
+3. **Verification** runs pytest and measures line and branch coverage against the parent commit. A successful job makes one test-only review commit. Completed jobs form a chain of review branches. The report lists failed and unassigned cases.
+4. **Recovery** uses Omega's on-disk workflow checkpoints. The same shift ID resumes at the next incomplete step. Files and branch commits are reused after interruption.
+
+## Setup
+
+Requires Node.js 22.18 or newer, Python 3.12, Git, Bash, Linux with `flock`, and the Tirion CLI.
+
+```bash
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm run check
+```
+
+Install [Tirion](https://www.tirioncode.com/docs/quickstart/) and set `GEMINI_API_KEY` in your runner's secret settings. The local environment variables are listed in [.env.example](.env.example). Set `TIRION_BIN` if Tirion is outside your PATH. The default model is `gemini-3.5-flash-lite`. Use `NIGHTSHIFT_MODEL` to select another Gemini model available to your account.
+
+The runner reads `main` to establish its baseline. Use a Git clone on Linux or WSL with a writable home directory.
+
+## Run and verify
+
+```bash
+npm run shift -- smoke --once
+npm run verify:resume
+npm run shift -- overnight --unattended
+```
+
+- The first command runs one live job using your Gemini key.
+- The recovery command starts a separate live shift, waits until Omega has durably checkpointed the plan and entered the next step, then sends `SIGKILL`. It resumes the same shift ID and asserts that planning ran once and the resumed job produced one commit. The interruption uses a pause in the test command only.
+- The unattended command runs up to five distinct jobs over six hours, with a heartbeat every 30 seconds even when the queue is empty. Run it on a machine that stays awake for the full window. A restart or observed heartbeat gap starts a fresh six-hour evidence window while retaining previous jobs.
+- Reuse an ID with the same mode and model to resume. Choose a new ID for a new run. Per-shift locks prevent two writers from using the same state concurrently.
+
+Look in `.nightshift/<shift-id>/morning-report.md` and `.nightshift/<shift-id>/shift.jsonl`. Each job directory contains the validated plan, checkpoint, before/after coverage and proposal. To review the final proposal in a shift, run `git diff main..nightshift/<shift-id>-<job-number>`. Runtime state is ignored by Git.
+
+## SonarQube
+
+Import the public submission repository into the event's SonarQube setup and assign the event's quality gate. For GitHub Actions, configure the `SONAR_TOKEN` secret and set `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` as repository variables. The workflow runs a scan on `main` and waits for that gate.
+
+For local per-job scanning, configure a SonarScanner executable and set `SONAR_TOKEN` and `SONAR_PROJECT_KEY`. Set `SONAR_ORGANIZATION` for SonarQube Cloud and `SONAR_HOST_URL` for a custom server. Branch analysis must be available in the connected project. The report uses the gate returned for the scanner's exact analysis ID. A missing connection is reported as `NOT_CONFIGURED`. Scanner or API errors appear as `CHECK_FAILED`. Review the proposal, merge approved changes and verify the gate on `main` for submission.
+
+## Submission evidence
+
+Use the public repository URL, the event's passing SonarQube project on `main`, and the JSONL log from a completed six-hour run. Record a demo of at most three minutes that shows Tirion, both Omega agents and the live pull-the-plug test. The [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules) also require the feedback form.
+
+Licensed under the Apache License 2.0.

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+shift_id=${1:-}
+if [[ ! "$shift_id" =~ ^[a-z0-9][a-z0-9-]{0,39}$ ]]; then
+  echo 'Usage: npm run shift -- <shift-id> [--once | --unattended]' >&2
+  exit 2
+fi
+umask 077
+export NODE_USE_ENV_PROXY="${NODE_USE_ENV_PROXY:-1}"
+mkdir -p -- ".nightshift/$shift_id"
+exec flock -n -F ".nightshift/$shift_id/run.lock" \
+  node --env-file-if-exists=.env --experimental-strip-types src/main.ts "$@"

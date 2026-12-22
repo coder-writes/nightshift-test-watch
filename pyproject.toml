@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["shift_tests"]
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["sample"]

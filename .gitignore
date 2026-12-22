@@ -1,0 +1,12 @@
+node_modules/
+.venv/
+.env
+.env.*
+!.env.example
+.nightshift/
+.omega/
+.scannerwork/
+.pytest_cache/
+__pycache__/
+.coverage
+coverage.xml
