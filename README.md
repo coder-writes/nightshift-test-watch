@@ -2,13 +2,17 @@
 
 Night Shift adds missing pytest coverage to a small parcel-pricing project while its maintainer is away. The morning report links each proposed test to its plan, exact coverage delta, review commit, and branch analysis when SonarQube is connected.
 
+[![Watch the 68-second recovery replay](demo/cover.png)](https://raw.githubusercontent.com/coder-writes/nightshift-test-watch/main/demo/night-shift.mp4)
+
+[Watch or download the MP4](https://github.com/coder-writes/nightshift-test-watch/raw/refs/heads/main/demo/night-shift.mp4) · [Download source and evidence](https://github.com/coder-writes/nightshift-test-watch/archive/refs/heads/main.zip)
+
 ## A real recovery run
 
 On December 21, 2026, the planner identified an untested zero-item branch. The recovery test killed process 3999 just after planning. Process 4076 resumed at the edit step. Tirion drafted a test for `batch_count(0, 4)`, pytest passed all three tests, and combined statement and branch coverage increased from **52% to 60%**.
 
 [Recovery console output](evidence/recovery.txt) · [Early morning report](evidence/report-in-progress.md)
 
-The evidence came from the original Cloud checkout. Its local commit IDs predate this public repository. The report captures the first job of an unattended run. Six-hour completion and the SonarQube gate are still unverified.
+The captioned video replays the captured events with edited timing. UTC timestamps are from the log. The evidence came from the original Cloud checkout. Its local commit IDs predate this public repository. The report captures the first job of an unattended run. Six-hour completion and the SonarQube gate are still unverified.
 
 ## How the agents work
 
