@@ -6,7 +6,7 @@ import { command, safeMessage, scanner } from "./support.ts";
 export type Gate = { status: string; detail: string };
 
 export async function qualityGate(worktree: string, branch: string): Promise<Gate> {
-  const token = [REDACTED_SECRET]
+  const token = process.env.SONAR_TOKEN;
   const project = process.env.SONAR_PROJECT_KEY;
   const organization = process.env.SONAR_ORGANIZATION;
   if (!token || !project) return { status: "NOT_CONFIGURED", detail: "SONAR_TOKEN and SONAR_PROJECT_KEY are required." };
