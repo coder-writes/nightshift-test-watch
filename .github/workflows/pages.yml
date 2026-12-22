@@ -1,0 +1,82 @@
+name: Host Night Shift on GitHub Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard/**'
+      - 'demo/night-shift.mp4'
+      - 'evidence/**'
+      - '.github/workflows/pages.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: night-shift-pages
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable GitHub Pages for the dashboard
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $endpoint = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/pages"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $page = Invoke-RestMethod -Uri $endpoint -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable status
+          if ($status -eq 404) {
+            $page = Invoke-RestMethod -Uri $endpoint -Method Post -Headers $headers -ContentType 'application/json' -Body '{"build_type":"workflow"}' -SkipHttpErrorCheck -StatusCodeVariable status
+          }
+          if ($status -notin 200, 201, 202) {
+            Write-Host "::error::GitHub Pages setup returned HTTP $status. $($page.message) Choose GitHub Actions under Settings > Pages > Source."
+            exit 1
+          }
+          Write-Host "Pages source is $($page.build_type). URL $($page.html_url)"
+          if ($page.build_type -ne 'workflow') {
+            throw "Select GitHub Actions under Settings > Pages > Source."
+          }
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package the dashboard in PowerShell
+        shell: pwsh
+        run: ./dashboard/publish.ps1
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: [setup, build]
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the published site
+        shell: pwsh
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for ($attempt = 0; $attempt -lt 6; $attempt++) {
+            $page = Invoke-WebRequest -Uri $env:SITE_URL -SkipHttpErrorCheck
+            if ($page.StatusCode -eq 200 -and $page.Content.Contains('id="agent-pipeline"')) {
+              Write-Host "Verified $env:SITE_URL"
+              exit 0
+            }
+            Start-Sleep -Seconds 5
+          }
+          throw "The published dashboard could not be verified."

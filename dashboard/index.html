@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151833">
+<title>Night Shift · Agent dashboard</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body id="overview">
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#overview"><canvas width="20" height="20" id="mark" aria-hidden="true"></canvas>Night Shift</a>
+    <nav aria-label="Dashboard">
+      <a href="#overview">Overview</a><a href="#activity">Event log</a><a href="#evidence">Evidence</a>
+    </nav>
+    <a class="repo" href="https://github.com/coder-writes/nightshift-test-watch" target="_blank" rel="noopener">GitHub repo <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <canvas id="landscape" width="576" height="130" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <div class="kicker"><i></i> OMEGA + TIRION</div>
+      <h1>Test coverage agents</h1>
+      <p>Follow the planner and executor from a missed branch to a tested commit.</p>
+      <div class="actions">
+        <button id="replay" class="primary" disabled>▶ &nbsp; Replay run</button>
+        <button class="ghost" id="launch">Run agents</button>
+      </div>
+    </div>
+  </section>
+  <section id="runbar" aria-label="Selected run">
+    <div class="pick"><select aria-label="Choose run" id="source"><option value="recorded">Recorded recovery</option></select><time id="date"></time></div>
+    <div class="runner"><span id="live" aria-live="polite">Checking GitHub…</span><button id="refresh" aria-label="Refresh GitHub status" title="Refresh GitHub status">↻</button></div>
+  </section>
+  <div id="load-error" role="alert" hidden></div>
+  <div class="grid">
+    <section class="card" id="agent-pipeline">
+      <div class="heading"><h2>Agent pipeline</h2><span id="pipeline-state" class="tag">Loading</span></div>
+      <div class="agent">
+        <canvas class="avatar" id="planner" width="24" height="24" aria-hidden="true"></canvas>
+        <div class="details"><h3>Coverage planner</h3><p id="plan-desc">Analyzes uncovered Python branches.</p></div>
+        <span class="state" id="planner-state">Waiting</span>
+      </div>
+      <div class="handoff" id="handoff"><span>Omega checkpoint</span></div>
+      <div class="agent">
+        <canvas class="avatar" id="executor" width="24" height="24" aria-hidden="true"></canvas>
+        <div class="details"><h3>Test executor</h3><p id="edit-desc">Delegates the selected test to Tirion.</p></div>
+        <span class="state" id="executor-state">Waiting</span>
+      </div>
+    </section>
+    <section class="card coverage">
+      <div class="heading"><h2>Test coverage</h2><span class="tag" id="delta">Pending</span></div>
+      <div class="chart">
+        <div class="ring"><div><strong id="percent">—</strong><span>Combined</span></div></div>
+        <div class="legend"><p>Before <b id="before">—</b></p><p>After <b id="after">—</b></p><p>Tests <b id="tests">—</b></p></div>
+      </div>
+      <div class="foot"><span>SonarQube gate</span><span id="gate">Pending</span></div>
+    </section>
+  </div>
+  <section class="card activity" id="activity">
+    <div class="heading"><h2>Event log</h2><div class="logtools"><span class="mono">UTC</span><button class="linebutton" id="toggle">Show all events</button></div></div>
+    <ol id="rows"></ol>
+  </section>
+  <section id="evidence" class="card">
+    <div class="heading"><h2>Evidence</h2><span>Dec 21, 2026</span></div>
+    <div class="links"><button class="linebutton" id="demo">Watch replay · 1:08</button><a href="./recovery.txt" target="_blank">Recovery log</a><a href="./report-in-progress.md" download>First job report</a><a href="https://github.com/coder-writes/nightshift-test-watch/actions/workflows/agents.yml">GitHub runs</a></div>
+  </section>
+  <footer>Night Shift &nbsp; / &nbsp; Test Watch <a href="https://github.com/coder-writes/nightshift-test-watch#setup">Setup guide</a></footer>
+</main>
+<dialog id="launch-dialog">
+  <div class="heading"><h2>Run on GitHub</h2><button data-close aria-label="Close">×</button></div>
+  <p>Sign in to GitHub with write access to this repository. Choose <b>Run workflow</b> on <b>main</b> to start one job.</p>
+  <p>First run? Add <code>GEMINI_API_KEY</code> in <a href="https://github.com/coder-writes/nightshift-test-watch/settings/secrets/actions" target="_blank" rel="noopener">Actions secrets</a>. Keep the key on GitHub.</p>
+  <p>Come back here to see the runner status. Verified results appear in the run selector.</p>
+  <a class="solid" target="_blank" rel="noopener" href="https://github.com/coder-writes/nightshift-test-watch/actions/workflows/agents.yml">Open workflow</a>
+</dialog>
+<dialog id="video-dialog"><div class="heading"><h2>Recovery replay</h2><button data-close aria-label="Close">×</button></div><video controls playsinline preload="none" src="./night-shift.mp4"></video></dialog>
+</body>
+</html>
