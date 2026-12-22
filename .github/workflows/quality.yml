@@ -1,6 +1,7 @@
 name: Python tests and SonarQube
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -12,7 +13,6 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
       SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
     steps:
@@ -33,10 +33,19 @@ jobs:
           python -m coverage run -m pytest -q
           python -m coverage xml
       - name: Require project configuration for main
-        if: github.ref == 'refs/heads/main'
-        run: test -n "$SONAR_TOKEN" && test -n "$SONAR_PROJECT_KEY" && test -n "$SONAR_ORGANIZATION"
+        id: config
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          missing=0
+          for name in SONAR_TOKEN SONAR_PROJECT_KEY SONAR_ORGANIZATION; do
+            if [[ -z "${!name}" ]]; then echo "Missing $name"; missing=1; fi
+          done
+          if [[ "$missing" == 0 ]]; then echo 'ready=true' >> "$GITHUB_OUTPUT"; elif [[ "$GITHUB_REF" == refs/heads/main ]]; then exit 1; fi
       - name: Analyze with the event's SonarQube gate
-        if: env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != ''
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         uses: SonarSource/sonarqube-scan-action@v6
         with:
           args: >

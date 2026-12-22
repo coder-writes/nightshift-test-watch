@@ -67,10 +67,16 @@ jobs:
           awk -v seconds="$duration" 'BEGIN {exit !(seconds > 0 && seconds <= 180)}'
 
   record:
-    if: github.event_name == 'workflow_dispatch' && inputs.record && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.record) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[record-live]')))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      - name: Check GitHub secret without displaying its value
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo '::error::GEMINI_API_KEY is missing in GitHub Actions secrets'; exit 1; }
+          echo 'Gemini secret is available.'
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -99,6 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: night-shift-live
+          retention-days: 30
           path: |
             live.mp4
             .nightshift/recovery-*/shift.jsonl
