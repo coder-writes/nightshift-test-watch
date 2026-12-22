@@ -76,7 +76,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           test -n "$GEMINI_API_KEY" || { echo '::error::GEMINI_API_KEY is missing in GitHub Actions secrets'; exit 1; }
-          echo 'Gemini secret is available.'
+          echo 'Gemini secret is available. Starting live recovery on this runner.'
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

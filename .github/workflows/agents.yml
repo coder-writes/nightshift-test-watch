@@ -27,6 +27,7 @@ jobs:
             Write-Host "::error::Set GEMINI_API_KEY in repository Actions secrets to run the two agents."
             exit 1
           }
+          Write-Host 'Gemini secret is available.'
           'ready=true' >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@v4
         with:
