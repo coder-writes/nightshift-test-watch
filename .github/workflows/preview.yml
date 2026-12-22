@@ -32,10 +32,45 @@ jobs:
         shell: pwsh
         run: |
           $url = "https://rawcdn.githack.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/dashboard/index.html"
-          $view = google-chrome --headless --disable-gpu --window-size=1400,1000 --virtual-time-budget=22000 --dump-dom $url 2> "$env:RUNNER_TEMP/chrome.log"
-          $html = $view -join [Environment]::NewLine
-          if (!$html.Contains('>60%</strong>') -or !$html.Contains('>3 passed</b>') -or !$html.Contains('tirion.finished')) {
-            Write-Host ($html.Substring(0, [Math]::Min($html.Length, 300)))
-            throw 'The browser could not render the recorded results'
+          $env:PREVIEW_URL = $url
+          npm install --no-audit --no-fund --ignore-scripts --prefix "$env:RUNNER_TEMP/check" playwright-core@1.56.1
+          @'
+          const { chromium } = require('playwright-core');
+          async function check() {
+            const browser = await chromium.launch({channel: "chrome", headless: true});
+            try {
+              const page = await browser.newPage({viewport: {width: 1380, height: 960}});
+              page.on("pageerror", e => console.error(e.message));
+              await page.goto(process.env.PREVIEW_URL, {waitUntil: 'domcontentloaded'});
+              if ((await page.title()).includes("External Content Notice")) {
+                const link = page.locator("a:visible, button:visible").filter({hasText: /continue|proceed|view page|open page|visit site/i}).first();
+                if (await link.count()) {
+                  console.log("Opening the repository preview via", await link.innerText());
+                  await link.click();
+                } else {
+                  console.log((await page.locator("body").innerText()).slice(0, 1200));
+                }
+              }
+              await page.locator('#percent:text-is("60%")').waitFor({timeout: 30000});
+              if ((await page.locator('#tests').innerText()) !== '3 passed') throw Error('Unexpected test count');
+              await page.locator('#toggle').click();
+              if (await page.locator('#rows li').count() !== 19) throw Error('Recovery events missing');
+              await page.locator('#replay').click();
+              await page.locator('#pipeline-state:text-is("Interrupted")').waitFor();
+              await page.locator('#pipeline-state:text-is("Completed")').waitFor();
+              await page.locator('#launch').click();
+              await page.locator('#launch-dialog[open]').waitFor();
+              await page.keyboard.press("Escape");
+              await page.locator('#demo').click();
+              await page.waitForFunction(() => document.querySelector("video").currentTime > 0, null, {timeout: 20000});
+              await page.keyboard.press("Escape");
+              await page.setViewportSize({width: 390, height: 844});
+              if (await page.evaluate(() => document.body.scrollWidth > innerWidth)) throw Error("Mobile overflow");
+              console.log("Verified dashboard, recovery, launch dialog, playback and mobile layout", page.url());
+            } finally {
+              await browser.close();
+            }
           }
-          Write-Host "Verified $url in Chrome"
+          check().catch(error => { console.error(error); process.exitCode = 1; });
+          '@ | Set-Content "$env:RUNNER_TEMP/check/test.cjs" -Encoding utf8
+          node "$env:RUNNER_TEMP/check/test.cjs"
