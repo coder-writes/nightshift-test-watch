@@ -1,0 +1,41 @@
+name: Check GitHub dashboard
+on:
+  push:
+    branches: [main]
+    paths: ['dashboard/**', '.github/workflows/preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check dashboard assets from the public GitHub commit
+        shell: pwsh
+        run: |
+          $base = "https://rawcdn.githack.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA"
+          $url = "$base/dashboard/index.html"
+          foreach ($item in 'dashboard/index.html','dashboard/app.js','dashboard/style.css','evidence/recovery.txt','demo/night-shift.mp4') {
+            $response = Invoke-WebRequest "$base/$item" -SkipHttpErrorCheck -MaximumRetryCount 2 -RetryIntervalSec 5 -TimeoutSec 30
+            $type = $response.Headers['Content-Type'] -join ''
+            Write-Host "$item HTTP $($response.StatusCode) $type $($response.RawContentLength) bytes"
+            if ($response.StatusCode -ne 200) { throw "Failed to retrieve $item" }
+            if ($item -eq 'dashboard/index.html' -and ($type -notmatch 'text/html' -or !$response.Content.Contains('id="agent-pipeline"'))) {
+              throw 'Unexpected HTML page'
+            }
+          }
+          Write-Host "Verified $url"
+      - name: Check the rendered overview with Chrome
+        shell: pwsh
+        run: |
+          $url = "https://rawcdn.githack.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/dashboard/index.html"
+          $view = google-chrome --headless --disable-gpu --window-size=1400,1000 --virtual-time-budget=22000 --dump-dom $url 2> "$env:RUNNER_TEMP/chrome.log"
+          $html = $view -join [Environment]::NewLine
+          if (!$html.Contains('>60%</strong>') -or !$html.Contains('>3 passed</b>') -or !$html.Contains('tirion.finished')) {
+            Write-Host ($html.Substring(0, [Math]::Min($html.Length, 300)))
+            throw 'The browser could not render the recorded results'
+          }
+          Write-Host "Verified $url in Chrome"

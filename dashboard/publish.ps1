@@ -14,7 +14,10 @@ $record = Get-Content (Join-Path $site 'recovery.txt') |
 if ($record[-1].event -ne 'shift.finished' -or $record[-1].verified -ne 1) {
     throw 'Recovery console is incomplete'
 }
-$record | ConvertTo-Json -Depth 8 -AsArray | Set-Content (Join-Path $site 'recovery.json') -Encoding utf8
+$index = Join-Path $site 'index.html'
+$html = Get-Content $index -Raw
+$html = $html.Replace('../evidence/', './').Replace('../demo/', './')
+Set-Content $index -Value $html -Encoding utf8
 node --check (Join-Path $site 'app.js')
 if ($LASTEXITCODE -ne 0) { throw 'Dashboard JavaScript failed its syntax check' }
 Write-Host "Built $($record.Count) recorded events and the recovery video."

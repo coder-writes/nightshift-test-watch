@@ -251,7 +251,15 @@ function highlight(){
 }
 highlight();
 window.addEventListener("hashchange",highlight);
-getJson("./recovery.json").then(events=>{
+async function recordedEvents() {
+  const response = await fetch(byId("log-file").href,{signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error("Missing recorded events");
+  const text = await response.text();
+  const rows = text.split("\n").filter(line=>line.startsWith("{")).map(line=>JSON.parse(line));
+  if(!rows.length || rows.at(-1).event!=="shift.finished")throw new Error("Incomplete log");
+  return rows;
+}
+recordedEvents().then(events=>{
   runs.set("recorded",events);
   byId("replay").disabled=false;
   selectRun();
